@@ -4,7 +4,7 @@
  * Plugin URI:        https://github.com/darkcodeur221/Naya
  * Update URI:        https://github.com/darkcodeur221/Naya
  * Description:       Chatbot IA propulsé par DeepSeek — par Deejitcorp. Widget flottant élégant, page de chat dédiée et mémoire de conversation persistante.
- * Version:           2.5.0
+ * Version:           2.6.0
  * Author:            Deejitcorp
  * Author URI:        https://github.com/darkcodeur221
  * License:           GPL-2.0-or-later
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'NAYA_VERSION', '2.5.0' );
+define( 'NAYA_VERSION', '2.6.0' );
 define( 'NAYA_DB_VERSION', '2.0' );
 define( 'NAYA_PLUGIN_FILE', __FILE__ );
 define( 'NAYA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -39,6 +39,7 @@ require_once NAYA_PLUGIN_DIR . 'includes/class-naya-updater.php';
 require_once NAYA_PLUGIN_DIR . 'includes/class-naya-cache.php';
 require_once NAYA_PLUGIN_DIR . 'includes/class-naya-assets.php';
 require_once NAYA_PLUGIN_DIR . 'includes/class-naya-rest.php';
+require_once NAYA_PLUGIN_DIR . 'includes/class-naya-agent-api.php';
 require_once NAYA_PLUGIN_DIR . 'includes/class-naya-admin.php';
 require_once NAYA_PLUGIN_DIR . 'includes/class-naya-frontend.php';
 
@@ -56,6 +57,7 @@ add_action( 'plugins_loaded', function () {
 	Naya_Cache::maybe_purge_after_update();
 
 	Naya_Rest::init();
+	Naya_Agent_API::init();
 	Naya_Admin::init();
 	Naya_Frontend::init();
 	Naya_Knowledge::init();

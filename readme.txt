@@ -4,7 +4,7 @@ Tags: chatbot, ia, ai, deepseek, assistant, support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.5.0
+Stable tag: 2.6.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,9 @@ Naya conseille vos visiteurs et répond à leurs demandes directement sur votre 
 3. Renseignez votre clé API DeepSeek dans Réglages → Naya
 
 == Changelog ==
+
+= 2.6.0 =
+* API en lecture seule /naya/v1/agent/* (conversations, conversation, stats) pour un administrateur authentifie par mot de passe d'application ; coordonnees masquees.
 
 = 2.5.0 =
 * Mode vocal : un bouton micro dans la conversation, le visiteur parle et Naya lui repond a voix haute
