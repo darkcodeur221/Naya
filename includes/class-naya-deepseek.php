@@ -100,6 +100,7 @@ class Naya_DeepSeek {
 			. $site_context
 			. Naya_Knowledge::context()
 			. $custom
+			. Naya_Agent_Knowledge::contexte()
 			. Naya_Playbook::instructions( $settings )
 			. self::style_rules( $settings )
 			. Naya_Security::prompt_guard()

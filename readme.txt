@@ -4,7 +4,7 @@ Tags: chatbot, ia, ai, deepseek, assistant, support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.6.0
+Stable tag: 2.7.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,14 @@ Naya conseille vos visiteurs et répond à leurs demandes directement sur votre 
 3. Renseignez votre clé API DeepSeek dans Réglages → Naya
 
 == Changelog ==
+
+= 2.7.0 =
+* L'agent Naya peut enrichir sa propre base de connaissances : nouvelle option separee, jamais melangee aux connaissances complementaires de l'administrateur, qui restent prioritaires en cas de contradiction.
+* Routes GET et POST /naya/v1/agent/knowledge et POST /naya/v1/agent/knowledge/restore.
+* Garde-fous cote serveur : 8000 caracteres maximum, texte brut sans HTML, liens vers https://feugjay.com uniquement, ni numero de telephone ni e-mail, motif obligatoire.
+* Historique des 30 dernieres versions, avec restauration en un clic depuis les reglages.
+* Case « Autoriser l'agent a ecrire » dans Reglages > Naya : decochee, toute ecriture est refusee.
+* Chaque ecriture vide le cache des connaissances et purge LiteSpeed.
 
 = 2.6.0 =
 * API en lecture seule /naya/v1/agent/* (conversations, conversation, stats) pour un administrateur authentifie par mot de passe d'application ; coordonnees masquees.

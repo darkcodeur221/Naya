@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Naya_Admin {
 
 	public static function init() {
+		add_action( 'admin_post_naya_restore_knowledge', array( __CLASS__, 'restore_knowledge' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( NAYA_PLUGIN_FILE ), array( __CLASS__, 'action_links' ) );
@@ -84,6 +85,8 @@ class Naya_Admin {
 		$out['teaser_delay']    = isset( $input['teaser_delay'] ) ? max( 1, min( 120, (int) $input['teaser_delay'] ) ) : 8;
 		$out['suggestions']     = isset( $input['suggestions'] ) ? sanitize_textarea_field( $input['suggestions'] ) : '';
 
+		$out['agent_write_enabled'] = empty( $input['agent_write_enabled'] ) ? 0 : 1;
+
 		$out['footer_note'] = isset( $input['footer_note'] ) ? sanitize_text_field( $input['footer_note'] ) : '';
 
 		$out['voice_enabled']    = empty( $input['voice_enabled'] ) ? 0 : 1;
@@ -122,6 +125,38 @@ class Naya_Admin {
 		return $out;
 	}
 
+	/** Bouton « Restaurer » d\'une version precedente des notes de l\'agent. */
+	public static function restore_knowledge() {
+		$version = isset( $_GET['version'] ) ? (int) $_GET['version'] : 0;
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Droits insuffisants.', 'naya' ) );
+		}
+		check_admin_referer( 'naya_restore_knowledge_' . $version );
+
+		$cible = null;
+		foreach ( Naya_Agent_Knowledge::historique() as $v ) {
+			if ( (int) $v['version'] === $version ) {
+				$cible = $v;
+				break;
+			}
+		}
+
+		if ( null !== $cible ) {
+			Naya_Agent_Knowledge::enregistrer(
+				(string) $cible['content'],
+				sprintf(
+					/* translators: %d: numero de version */
+					__( 'Restauration de la version %d', 'naya' ),
+					$version
+				)
+			);
+		}
+
+		wp_safe_redirect( add_query_arg( 'naya_restored', $version, admin_url( 'admin.php?page=naya' ) ) );
+		exit;
+	}
+
 	public static function render() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -144,7 +179,7 @@ class Naya_Admin {
 			'voice_enabled' => 1, 'voice_lang' => 'fr-FR',
 			'voice_rate' => 1.05, 'voice_hands_free' => 1,
 			'wolof_suggestion' => 'Ndax am ngeen polo ?',
-			'footer_note' => '',
+			'footer_note' => '', 'agent_write_enabled' => 1,
 		) );
 
 		$page_id  = (int) get_option( 'naya_chat_page_id' );
@@ -242,6 +277,79 @@ class Naya_Admin {
 						<th scope="row"><label for="naya_knowledge"><?php esc_html_e( 'Connaissances complémentaires', 'naya' ); ?></label></th>
 						<td>
 							<textarea id="naya_knowledge" name="naya_settings[knowledge]" rows="8" class="large-text" placeholder="<?php esc_attr_e( "Exemple :\nSite vitrine 5 pages : à partir de 150 000 FCFA, livré en 2 semaines.\nSite e-commerce : à partir de 400 000 FCFA.\nMaintenance mensuelle : 25 000 FCFA/mois.", 'naya' ); ?>"><?php echo esc_textarea( $s['knowledge'] ); ?></textarea>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="naya_agent_knowledge"><?php esc_html_e( 'Notes de l\'agent', 'naya' ); ?></label></th>
+						<td>
+							<?php
+							$agent_texte = Naya_Agent_Knowledge::texte();
+							$agent_hist  = Naya_Agent_Knowledge::historique();
+							?>
+							<textarea id="naya_agent_knowledge" name="naya_agent_knowledge" rows="8" class="large-text"
+								maxlength="<?php echo esc_attr( Naya_Agent_Knowledge::MAX_CHARS ); ?>"
+								placeholder="<?php esc_attr_e( 'Vide pour l\'instant. L\'agent y consignera ce qu\'il apprend au fil des conversations.', 'naya' ); ?>"><?php echo esc_textarea( $agent_texte ); ?></textarea>
+							<p class="description">
+								<?php
+								printf(
+									/* translators: 1: longueur actuelle, 2: longueur maximale */
+									esc_html__( 'Carnet que l\'agent remplit lui-meme (%1$d / %2$d caracteres). Il est separe de vos connaissances complementaires ci-dessus, qui restent prioritaires en cas de contradiction. Vous pouvez le corriger ou le vider ici.', 'naya' ),
+									strlen( $agent_texte ),
+									(int) Naya_Agent_Knowledge::MAX_CHARS
+								);
+								?>
+							</p>
+							<p style="margin-top:10px;">
+								<label>
+									<input type="checkbox" name="naya_settings[agent_write_enabled]" value="1" <?php checked( $s['agent_write_enabled'], 1 ); ?> />
+									<?php esc_html_e( 'Autoriser l\'agent a ecrire dans ses notes', 'naya' ); ?>
+								</label>
+								<br />
+								<span class="description"><?php esc_html_e( 'Decochee, l\'API refuse toute ecriture de l\'agent. Vos notes et les siennes restent lues normalement.', 'naya' ); ?></span>
+							</p>
+
+							<?php if ( $agent_hist ) : ?>
+								<details style="margin-top:14px;">
+									<summary style="cursor:pointer;font-weight:600;">
+										<?php
+										printf(
+											/* translators: %d: nombre de versions */
+											esc_html( _n( '%d version precedente', '%d versions precedentes', count( $agent_hist ), 'naya' ) ),
+											count( $agent_hist )
+										);
+										?>
+									</summary>
+									<table class="widefat striped" style="margin-top:10px;">
+										<thead><tr>
+											<th style="width:70px;"><?php esc_html_e( 'Version', 'naya' ); ?></th>
+											<th style="width:150px;"><?php esc_html_e( 'Date', 'naya' ); ?></th>
+											<th><?php esc_html_e( 'Motif', 'naya' ); ?></th>
+											<th style="width:110px;"></th>
+										</tr></thead>
+										<tbody>
+										<?php foreach ( $agent_hist as $v ) : ?>
+											<tr>
+												<td><?php echo (int) $v['version']; ?></td>
+												<td><?php echo esc_html( mysql2date( 'j M Y H:i', $v['date'] ) ); ?></td>
+												<td>
+													<?php echo esc_html( $v['reason'] ); ?>
+													<br /><span class="description"><?php echo esc_html( wp_html_excerpt( $v['content'], 120, '...' ) ); ?></span>
+												</td>
+												<td>
+													<?php
+													$lien = wp_nonce_url(
+														admin_url( 'admin-post.php?action=naya_restore_knowledge&version=' . (int) $v['version'] ),
+														'naya_restore_knowledge_' . (int) $v['version']
+													);
+													?>
+													<a href="<?php echo esc_url( $lien ); ?>" class="button button-small"><?php esc_html_e( 'Restaurer', 'naya' ); ?></a>
+												</td>
+											</tr>
+										<?php endforeach; ?>
+										</tbody>
+									</table>
+								</details>
+							<?php endif; ?>
 						</td>
 					</tr>
 					<tr>
